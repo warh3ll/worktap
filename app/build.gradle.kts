@@ -55,6 +55,8 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.core:core-ktx:1.15.0")
+    // Drag-to-reorder for the home grid (Apache 2.0). 3.1.0 builds against Compose 1.7 and Kotlin 2.0.21.
+    implementation("sh.calvin.reorderable:reorderable:3.1.0")
 
     testImplementation("junit:junit:4.13.2")
 }

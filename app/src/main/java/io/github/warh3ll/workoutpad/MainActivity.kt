@@ -7,12 +7,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import io.github.warh3ll.workoutpad.data.WorkoutViewModel
-import io.github.warh3ll.workoutpad.ui.EditScreen
 import io.github.warh3ll.workoutpad.ui.HomeScreen
 import io.github.warh3ll.workoutpad.ui.WorkoutPadTheme
 
@@ -28,12 +23,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             WorkoutPadTheme {
-                var editing by rememberSaveable { mutableStateOf(false) }
-                if (editing) {
-                    EditScreen(vm, onBack = { editing = false })
-                } else {
-                    HomeScreen(vm, onEdit = { editing = true })
-                }
+                HomeScreen(vm)
             }
         }
     }

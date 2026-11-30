@@ -1,10 +1,21 @@
 package io.github.warh3ll.workoutpad.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.StartOffset
+import androidx.compose.animation.core.StartOffsetType
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +31,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -30,16 +42,22 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -52,18 +70,49 @@ import io.github.warh3ll.workoutpad.data.Workout
 import io.github.warh3ll.workoutpad.data.WorkoutViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyGridState
 
+/**
+ * The workout grid. Tap a tile to log it. Long-press any tile to start reordering: the tiles
+ * wiggle, a drag moves one, a tap opens its edit dialog, and Done / back / a tap on empty
+ * space finishes.
+ */
 @Composable
-fun HomeScreen(vm: WorkoutViewModel, onEdit: () -> Unit) {
+fun HomeScreen(vm: WorkoutViewModel) {
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
+    var reordering by rememberSaveable { mutableStateOf(false) }
+    var draft by remember { mutableStateOf<WorkoutDraft?>(null) }
+    val gridState = rememberLazyGridState()
+    val reorderState = rememberReorderableLazyGridState(gridState) { from, to ->
+        vm.moveTo(from.index, to.index)
+        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+    }
+
+    BackHandler(enabled = reordering) { reordering = false }
+    // Nothing left to reorder after deleting the last workout.
+    LaunchedEffect(vm.workouts.isEmpty()) {
+        if (vm.workouts.isEmpty()) reordering = false
+    }
 
     // Keep colours current if the app stays open across midnight / for hours.
     LaunchedEffect(Unit) {
         while (true) {
             delay(60_000)
             vm.refreshNow()
+        }
+    }
+
+    fun log(w: Workout) {
+        val previous = w.lastDone
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        vm.log(w.id)
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            val result = snackbar.showSnackbar(message = "Logged ${w.name}", actionLabel = "Undo")
+            if (result == SnackbarResult.ActionPerformed) vm.restore(w.id, previous)
         }
     }
 
@@ -75,44 +124,92 @@ fun HomeScreen(vm: WorkoutViewModel, onEdit: () -> Unit) {
             ScreenHeader(
                 title = "Workouts",
                 trailing = {
-                    IconButton(onClick = onEdit) {
-                        Icon(AppIcons.PencilSimple.vector, contentDescription = "Edit workouts")
+                    if (reordering) {
+                        TextButton(onClick = { reordering = false }) { Text("Done") }
+                    } else {
+                        IconButton(onClick = { draft = WorkoutDraft.new() }) {
+                            Icon(AppIcons.Plus.vector, contentDescription = "Add workout")
+                        }
                     }
                 },
             )
+            if (reordering) {
+                Text(
+                    "Drag to move, tap to edit",
+                    color = AppColors.TextDim,
+                    fontSize = 13.sp,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            }
 
             if (vm.workouts.isEmpty()) {
-                EmptyState(onEdit)
+                EmptyState(onAdd = { draft = WorkoutDraft.new() })
             } else {
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(3),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+                    state = gridState,
+                    // A tap between or below the tiles ends reordering; taps on tiles never reach here.
+                    modifier = Modifier.fillMaxSize().pointerInput(reordering) {
+                        if (reordering) detectTapGestures { reordering = false }
+                    },
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(vm.workouts, key = { it.id }) { w ->
-                        WorkoutTile(w, vm.now) {
-                            val previous = w.lastDone
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            vm.log(w.id)
-                            scope.launch {
-                                snackbar.currentSnackbarData?.dismiss()
-                                val result = snackbar.showSnackbar(
-                                    message = "Logged ${w.name}",
-                                    actionLabel = "Undo",
-                                )
-                                if (result == SnackbarResult.ActionPerformed) vm.restore(w.id, previous)
-                            }
+                        ReorderableItem(reorderState, key = w.id) { isDragging ->
+                            WorkoutTile(
+                                workout = w,
+                                now = vm.now,
+                                reordering = reordering,
+                                dragging = isDragging,
+                                dragHandle = if (reordering) {
+                                    Modifier.draggableHandle(
+                                        onDragStarted = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) },
+                                    )
+                                } else {
+                                    Modifier
+                                },
+                                onClick = { if (reordering) draft = WorkoutDraft.of(w) else log(w) },
+                                onLongClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    reordering = true
+                                },
+                            )
                         }
                     }
                 }
             }
         }
     }
+
+    draft?.let { d ->
+        WorkoutDialog(
+            initial = d,
+            onDismiss = { draft = null },
+            onSave = { name, icon, color ->
+                if (d.id == null) vm.add(name, icon, color) else vm.update(d.id, name, icon, color)
+                draft = null
+            },
+            onDelete = {
+                d.id?.let { vm.delete(it) }
+                draft = null
+            },
+        )
+    }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun WorkoutTile(workout: Workout, now: Long, onClick: () -> Unit) {
+private fun WorkoutTile(
+    workout: Workout,
+    now: Long,
+    reordering: Boolean,
+    dragging: Boolean,
+    dragHandle: Modifier,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+) {
     val fraction = Heat.fraction(workout.lastDone, now)
     val tileArgb = Heat.colorArgb(Palette.swatch(workout.color).argb, fraction)
     val background by animateColorAsState(
@@ -125,16 +222,27 @@ private fun WorkoutTile(workout: Workout, now: Long, onClick: () -> Unit) {
         animationSpec = tween(400),
         label = "tileContent",
     )
+    val rotation = if (reordering && !dragging) wiggle(workout.id) else 0f
+    val scale by animateFloatAsState(if (dragging) 1.08f else 1f, label = "lift")
     val shape = RoundedCornerShape(20.dp)
 
     Box(
-        modifier = Modifier
+        modifier = dragHandle
+            .graphicsLayer {
+                rotationZ = rotation
+                scaleX = scale
+                scaleY = scale
+            }
             .fillMaxWidth()
             .aspectRatio(1f)
             .clip(shape)
             .background(background)
             .border(1.dp, AppColors.Outline, shape)
-            .clickable(onClick = onClick)
+            .combinedClickable(
+                onClick = onClick,
+                // While reordering a held finger is a drag, so a long-press means nothing then.
+                onLongClick = if (reordering) null else onLongClick,
+            )
             .padding(8.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -166,8 +274,30 @@ private fun WorkoutTile(workout: Workout, now: Long, onClick: () -> Unit) {
     }
 }
 
+/**
+ * A small back-and-forth rotation in degrees. Each tile gets a slightly different speed and
+ * starting point from its id, so the grid wiggles loosely rather than in lockstep.
+ */
 @Composable
-private fun EmptyState(onEdit: () -> Unit) {
+private fun wiggle(id: String): Float {
+    val seed = id.hashCode()
+    val periodMs = 120 + seed.mod(5) * 12
+    val transition = rememberInfiniteTransition(label = "wiggle")
+    val angle by transition.animateFloat(
+        initialValue = -1.6f,
+        targetValue = 1.6f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(periodMs, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+            initialStartOffset = StartOffset(seed.mod(periodMs), StartOffsetType.FastForward),
+        ),
+        label = "wiggleAngle",
+    )
+    return angle
+}
+
+@Composable
+private fun EmptyState(onAdd: () -> Unit) {
     Column(
         modifier = Modifier.fillMaxSize().padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -182,13 +312,17 @@ private fun EmptyState(onEdit: () -> Unit) {
         Spacer(Modifier.height(16.dp))
         Text("No workouts yet", color = AppColors.Text, fontSize = 18.sp)
         Spacer(Modifier.height(4.dp))
-        Text("Add a few and tap them when you've trained.", color = AppColors.TextDim, textAlign = TextAlign.Center)
+        Text(
+            "Add a few and tap them when you've trained. Long-press a tile to move or edit it.",
+            color = AppColors.TextDim,
+            textAlign = TextAlign.Center,
+        )
         Spacer(Modifier.height(20.dp))
-        Button(onClick = onEdit) { Text("Add workouts") }
+        Button(onClick = onAdd) { Text("Add workout") }
     }
 }
 
-/** Simple top row used by both screens (avoids the experimental TopAppBar API). */
+/** Simple top row (avoids the experimental TopAppBar API). */
 @Composable
 fun ScreenHeader(
     title: String,

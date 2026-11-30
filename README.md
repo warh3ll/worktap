@@ -4,8 +4,10 @@ Personal Android app. A keypad of workout tiles: tap one to log it and it lights
 colour, then fades a little each day until it is black after 14 days (or never done).
 
 - Tap a tile: log it now (Undo in the snackbar if it was a misclick)
-- Pencil icon: add, rename, re-icon, recolour, reorder and delete workouts. Typing a name suggests
-  icons; pick one of 16 colours to group workouts (by body part, area of the gym, anything).
+- Long-press a tile: the tiles wiggle; drag to rearrange, tap one to rename, re-icon, recolour or
+  delete it. Done, back, or a tap on empty space finishes.
+- Plus button: add a workout. Typing a name suggests icons; pick one of 16 colours to group
+  workouts (by body part, area of the gym, anything).
 - Data is stored on the phone only (SharedPreferences, included in Android's normal app backup)
 
 ## Install and update with Obtainium
