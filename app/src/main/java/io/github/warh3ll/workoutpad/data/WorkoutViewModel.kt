@@ -53,19 +53,9 @@ class WorkoutViewModel(app: Application) : AndroidViewModel(app) {
         change { list -> list.filterNot { it.id == id } }
     }
 
-    /** Move a workout up (-1) or down (+1) in the grid. */
-    fun move(id: String, delta: Int) {
-        change { list ->
-            val from = list.indexOfFirst { it.id == id }
-            val to = from + delta
-            if (from < 0 || to !in list.indices) {
-                list
-            } else {
-                val m = list.toMutableList()
-                m.add(to, m.removeAt(from))
-                m
-            }
-        }
+    /** Move the workout at grid position [from] to position [to], shifting the ones between. */
+    fun moveTo(from: Int, to: Int) {
+        change { it.moved(from, to) }
     }
 
     private fun change(block: (List<Workout>) -> List<Workout>) {
@@ -110,4 +100,12 @@ class WorkoutViewModel(app: Application) : AndroidViewModel(app) {
     private companion object {
         const val KEY = "workouts"
     }
+}
+
+/** This list with the item at [from] moved to [to]; unchanged if either is out of range. */
+internal fun <T> List<T>.moved(from: Int, to: Int): List<T> {
+    if (from !in indices || to !in indices || from == to) return this
+    val m = toMutableList()
+    m.add(to, m.removeAt(from))
+    return m
 }

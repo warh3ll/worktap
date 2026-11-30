@@ -1,25 +1,19 @@
 package io.github.warh3ll.workoutpad.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -31,12 +25,9 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -59,124 +50,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.warh3ll.workoutpad.data.Palette
 import io.github.warh3ll.workoutpad.data.Workout
-import io.github.warh3ll.workoutpad.data.WorkoutViewModel
 
-/** What the add/edit dialog is currently editing. [id] is null for a new workout. */
-private data class Draft(val id: String?, val name: String, val icon: String, val color: String)
-
-@Composable
-fun EditScreen(vm: WorkoutViewModel, onBack: () -> Unit) {
-    BackHandler(onBack = onBack)
-    var draft by remember { mutableStateOf<Draft?>(null) }
-
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = { draft = Draft(null, "", "barbell", Palette.DEFAULT) },
-                containerColor = AppColors.Blue,
-                contentColor = Color.White,
-            ) {
-                Icon(AppIcons.Plus.vector, contentDescription = "Add workout", modifier = Modifier.size(24.dp))
-            }
-        },
-    ) { inner ->
-        Column(Modifier.fillMaxSize().padding(inner)) {
-            ScreenHeader(
-                title = "Edit workouts",
-                leading = {
-                    IconButton(onClick = onBack) {
-                        Icon(AppIcons.ArrowLeft.vector, contentDescription = "Back")
-                    }
-                },
-            )
-            if (vm.workouts.isEmpty()) {
-                Text(
-                    "Tap + to add your first workout.",
-                    color = AppColors.TextDim,
-                    modifier = Modifier.padding(24.dp),
-                )
-            }
-            LazyColumn(
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                items(vm.workouts, key = { it.id }) { w ->
-                    WorkoutRow(
-                        workout = w,
-                        canMoveUp = w.id != vm.workouts.first().id,
-                        canMoveDown = w.id != vm.workouts.last().id,
-                        onMove = { delta -> vm.move(w.id, delta) },
-                        onClick = { draft = Draft(w.id, w.name, w.icon, w.color) },
-                    )
-                }
-            }
-        }
-    }
-
-    draft?.let { d ->
-        WorkoutDialog(
-            initial = d,
-            onDismiss = { draft = null },
-            onSave = { name, icon, color ->
-                if (d.id == null) vm.add(name, icon, color) else vm.update(d.id, name, icon, color)
-                draft = null
-            },
-            onDelete = {
-                d.id?.let { vm.delete(it) }
-                draft = null
-            },
-        )
-    }
-}
-
-@Composable
-private fun WorkoutRow(
-    workout: Workout,
-    canMoveUp: Boolean,
-    canMoveDown: Boolean,
-    onMove: (Int) -> Unit,
-    onClick: () -> Unit,
-) {
-    val shape = RoundedCornerShape(14.dp)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(AppColors.Surface)
-            .border(1.dp, AppColors.Outline, shape)
-            .clickable(onClick = onClick)
-            .padding(start = 12.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            imageVector = AppIcons.workoutIcon(workout.icon).vector,
-            contentDescription = null,
-            tint = Color(Palette.swatch(workout.color).argb),
-            modifier = Modifier.size(28.dp),
-        )
-        Text(
-            text = workout.name,
-            color = AppColors.Text,
-            fontSize = 16.sp,
-            modifier = Modifier.weight(1f).padding(horizontal = 14.dp),
-        )
-        IconButton(onClick = { onMove(-1) }, enabled = canMoveUp) {
-            Icon(
-                AppIcons.ArrowUp.vector,
-                contentDescription = "Move up",
-                tint = if (canMoveUp) AppColors.TextDim else AppColors.Outline,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-        IconButton(onClick = { onMove(1) }, enabled = canMoveDown) {
-            Icon(
-                AppIcons.ArrowDown.vector,
-                contentDescription = "Move down",
-                tint = if (canMoveDown) AppColors.TextDim else AppColors.Outline,
-                modifier = Modifier.size(20.dp),
-            )
-        }
+/** What the add/edit dialog edits. [id] is null for a new workout. */
+data class WorkoutDraft(val id: String?, val name: String, val icon: String, val color: String) {
+    companion object {
+        fun new() = WorkoutDraft(null, "", "barbell", Palette.DEFAULT)
+        fun of(w: Workout) = WorkoutDraft(w.id, w.name, w.icon, w.color)
     }
 }
 
@@ -185,8 +64,8 @@ private fun suggestIcons(name: String): List<AppIcon> =
     IconSearch.suggest(AppIcons.workout, name, AppIcon::labelWords, AppIcon::searchWords)
 
 @Composable
-private fun WorkoutDialog(
-    initial: Draft,
+fun WorkoutDialog(
+    initial: WorkoutDraft,
     onDismiss: () -> Unit,
     onSave: (name: String, icon: String, color: String) -> Unit,
     onDelete: () -> Unit,
