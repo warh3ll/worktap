@@ -75,7 +75,7 @@ fun HomeScreen(vm: WorkoutViewModel, onEdit: () -> Unit) {
                 title = "Workouts",
                 trailing = {
                     IconButton(onClick = onEdit) {
-                        Icon(Phosphor.PencilSimple.vector, contentDescription = "Edit workouts")
+                        Icon(AppIcons.PencilSimple.vector, contentDescription = "Edit workouts")
                     }
                 },
             )
@@ -134,7 +134,7 @@ private fun WorkoutTile(workout: Workout, now: Long, onClick: () -> Unit) {
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             Icon(
-                imageVector = Phosphor.workoutIcon(workout.icon).vector,
+                imageVector = AppIcons.workoutIcon(workout.icon).vector,
                 contentDescription = null,
                 tint = content,
                 modifier = Modifier.size(40.dp),
@@ -168,7 +168,7 @@ private fun EmptyState(onEdit: () -> Unit) {
         verticalArrangement = Arrangement.Center,
     ) {
         Icon(
-            imageVector = Phosphor.workoutIcon("barbell").vector,
+            imageVector = AppIcons.workoutIcon("barbell").vector,
             contentDescription = null,
             tint = AppColors.TextDim,
             modifier = Modifier.size(56.dp),
