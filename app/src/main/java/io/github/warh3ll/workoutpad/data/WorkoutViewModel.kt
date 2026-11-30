@@ -1,0 +1,109 @@
+package io.github.warh3ll.workoutpad.data
+
+import android.app.Application
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.UUID
+
+/** Holds the workout list, persists it to SharedPreferences as JSON after every change. */
+class WorkoutViewModel(app: Application) : AndroidViewModel(app) {
+    private val prefs = app.getSharedPreferences("workoutpad", Context.MODE_PRIVATE)
+
+    var workouts by mutableStateOf(load())
+        private set
+
+    /** "Current time" used for colouring; refreshed on resume and once a minute. */
+    var now by mutableLongStateOf(System.currentTimeMillis())
+        private set
+
+    fun refreshNow() {
+        now = System.currentTimeMillis()
+    }
+
+    /** Mark a workout as done right now. */
+    fun log(id: String) {
+        val t = System.currentTimeMillis()
+        now = t
+        change { list -> list.map { if (it.id == id) it.copy(lastDone = t) else it } }
+    }
+
+    /** Set a workout's last-done time back to [lastDone] (used by Undo). */
+    fun restore(id: String, lastDone: Long?) {
+        change { list -> list.map { if (it.id == id) it.copy(lastDone = lastDone) else it } }
+    }
+
+    fun add(name: String, icon: String) {
+        val w = Workout(id = UUID.randomUUID().toString(), name = name.trim(), icon = icon)
+        change { it + w }
+    }
+
+    fun update(id: String, name: String, icon: String) {
+        change { list -> list.map { if (it.id == id) it.copy(name = name.trim(), icon = icon) else it } }
+    }
+
+    fun delete(id: String) {
+        change { list -> list.filterNot { it.id == id } }
+    }
+
+    /** Move a workout up (-1) or down (+1) in the grid. */
+    fun move(id: String, delta: Int) {
+        change { list ->
+            val from = list.indexOfFirst { it.id == id }
+            val to = from + delta
+            if (from < 0 || to !in list.indices) {
+                list
+            } else {
+                val m = list.toMutableList()
+                m.add(to, m.removeAt(from))
+                m
+            }
+        }
+    }
+
+    private fun change(block: (List<Workout>) -> List<Workout>) {
+        workouts = block(workouts)
+        save()
+    }
+
+    private fun save() {
+        val arr = JSONArray()
+        workouts.forEach { w ->
+            arr.put(
+                JSONObject()
+                    .put("id", w.id)
+                    .put("name", w.name)
+                    .put("icon", w.icon)
+                    .put("lastDone", w.lastDone ?: JSONObject.NULL),
+            )
+        }
+        prefs.edit().putString(KEY, arr.toString()).apply()
+    }
+
+    private fun load(): List<Workout> {
+        val raw = prefs.getString(KEY, null) ?: return emptyList()
+        return try {
+            val arr = JSONArray(raw)
+            (0 until arr.length()).map { i ->
+                val o = arr.getJSONObject(i)
+                Workout(
+                    id = o.getString("id"),
+                    name = o.getString("name"),
+                    icon = o.optString("icon", "barbell"),
+                    lastDone = if (o.isNull("lastDone")) null else o.getLong("lastDone"),
+                )
+            }
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    private companion object {
+        const val KEY = "workouts"
+    }
+}
