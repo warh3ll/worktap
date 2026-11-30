@@ -19,7 +19,9 @@ then fades a little each day until it is black after 14 days (or never done).
   as the installed app, so it must stay the same. It is a personal-use key; if the repo is public,
   anyone could sign an APK with it, so keep the repo private or move the key into GitHub secrets
   if that matters to you.
-- Icons are [Phosphor](https://phosphoricons.com) (MIT, see `ICONS-LICENSE-phosphor.txt`). To add more,
-  edit `tools/gen_icons.py` and re-run it (instructions in the file header).
+- Icons are [Phosphor](https://phosphoricons.com) (MIT), [UIX Icons](https://uixicons.com) Solid (MIT) for
+  gym equipment, and the kettlebell from [Material Design Icons](https://pictogrammers.com) (Apache 2.0);
+  licences in `ICONS-LICENSE-*.txt`. The icon picker is searchable by name, keyword and UIX's synonyms.
+  To add icons or keywords, edit `tools/gen_icons.py` and re-run it (instructions in the file header).
 - Local build with Android Studio, or `gradle assembleRelease` with the Android SDK installed.
 - Colour logic lives in `data/Heat.kt` (`FADE_DAYS`, the blue) and is unit tested.

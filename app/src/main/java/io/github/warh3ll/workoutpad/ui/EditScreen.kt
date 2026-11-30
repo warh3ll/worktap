@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -34,6 +35,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
@@ -65,7 +68,7 @@ fun EditScreen(vm: WorkoutViewModel, onBack: () -> Unit) {
                 containerColor = AppColors.Blue,
                 contentColor = Color.White,
             ) {
-                Icon(Phosphor.Plus.vector, contentDescription = "Add workout", modifier = Modifier.size(24.dp))
+                Icon(AppIcons.Plus.vector, contentDescription = "Add workout", modifier = Modifier.size(24.dp))
             }
         },
     ) { inner ->
@@ -74,7 +77,7 @@ fun EditScreen(vm: WorkoutViewModel, onBack: () -> Unit) {
                 title = "Edit workouts",
                 leading = {
                     IconButton(onClick = onBack) {
-                        Icon(Phosphor.ArrowLeft.vector, contentDescription = "Back")
+                        Icon(AppIcons.ArrowLeft.vector, contentDescription = "Back")
                     }
                 },
             )
@@ -138,7 +141,7 @@ private fun WorkoutRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            imageVector = Phosphor.workoutIcon(workout.icon).vector,
+            imageVector = AppIcons.workoutIcon(workout.icon).vector,
             contentDescription = null,
             tint = AppColors.Blue,
             modifier = Modifier.size(28.dp),
@@ -151,7 +154,7 @@ private fun WorkoutRow(
         )
         IconButton(onClick = { onMove(-1) }, enabled = canMoveUp) {
             Icon(
-                Phosphor.ArrowUp.vector,
+                AppIcons.ArrowUp.vector,
                 contentDescription = "Move up",
                 tint = if (canMoveUp) AppColors.TextDim else AppColors.Outline,
                 modifier = Modifier.size(20.dp),
@@ -159,7 +162,7 @@ private fun WorkoutRow(
         }
         IconButton(onClick = { onMove(1) }, enabled = canMoveDown) {
             Icon(
-                Phosphor.ArrowDown.vector,
+                AppIcons.ArrowDown.vector,
                 contentDescription = "Move down",
                 tint = if (canMoveDown) AppColors.TextDim else AppColors.Outline,
                 modifier = Modifier.size(20.dp),
@@ -178,6 +181,14 @@ private fun WorkoutDialog(
     var name by remember { mutableStateOf(initial.name) }
     var icon by remember { mutableStateOf(initial.icon) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    val matches = remember(query) {
+        IconSearch.filter(AppIcons.workout, query, AppIcon::labelWords, AppIcon::searchWords)
+    }
+    val gridState = rememberLazyGridState()
+    // New results start at the top instead of wherever the previous list was scrolled to.
+    LaunchedEffect(query) { gridState.scrollToItem(0) }
+    val focusManager = LocalFocusManager.current
     val isNew = initial.id == null
     val canSave = name.isNotBlank()
 
@@ -200,15 +211,48 @@ private fun WorkoutDialog(
                     keyboardActions = KeyboardActions(onDone = { if (canSave) onSave(name, icon) }),
                 )
                 Spacer(Modifier.height(16.dp))
-                Text("Icon", color = AppColors.TextDim, fontSize = 13.sp)
+                Text(
+                    "Icon: ${AppIcons.workoutIcon(icon).label}",
+                    color = AppColors.TextDim,
+                    fontSize = 13.sp,
+                )
                 Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = { Text("Search icons") },
+                    leadingIcon = {
+                        Icon(AppIcons.MagnifyingGlass.vector, contentDescription = null, modifier = Modifier.size(20.dp))
+                    },
+                    trailingIcon = {
+                        if (query.isNotEmpty()) {
+                            IconButton(onClick = { query = "" }) {
+                                Icon(AppIcons.XCircle.vector, contentDescription = "Clear search", modifier = Modifier.size(20.dp))
+                            }
+                        }
+                    },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
+                )
+                Spacer(Modifier.height(8.dp))
+                if (matches.isEmpty()) {
+                    Text(
+                        "No icons match \"${query.trim()}\"",
+                        color = AppColors.TextDim,
+                        fontSize = 13.sp,
+                        modifier = Modifier.padding(vertical = 12.dp),
+                    )
+                }
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(48.dp),
+                    state = gridState,
                     modifier = Modifier.heightIn(max = 240.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    items(Phosphor.workout, key = { it.key }) { option ->
+                    items(matches, key = { it.key }) { option ->
                         val selected = option.key == icon
                         val shape = RoundedCornerShape(12.dp)
                         Box(
