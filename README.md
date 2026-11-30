@@ -9,10 +9,8 @@ then fades a little each day until it is black after 14 days (or never done).
 
 ## Install and update with Obtainium
 
-1. Push a tag: `git tag v1.0.0 && git push origin v1.0.0`
-2. GitHub Actions builds the APK and attaches it to a release (a few minutes).
-3. In Obtainium: Add app -> paste this repo's URL -> Add. Updates arrive whenever you push a newer tag
-   (`v1.0.1`, `v1.1.0`, ...).
+1. Every push to `main` builds and tests the app, then publishes a GitHub release `v1.0.<n>` with the APK attached.
+2. In Obtainium: Add app -> paste this repo's URL -> Add. It offers each new release as an update.
 
 ## Notes
 
