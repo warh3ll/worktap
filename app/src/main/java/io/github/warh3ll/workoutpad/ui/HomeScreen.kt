@@ -47,6 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.warh3ll.workoutpad.data.Heat
+import io.github.warh3ll.workoutpad.data.Palette
 import io.github.warh3ll.workoutpad.data.Workout
 import io.github.warh3ll.workoutpad.data.WorkoutViewModel
 import kotlinx.coroutines.delay
@@ -113,12 +114,17 @@ fun HomeScreen(vm: WorkoutViewModel, onEdit: () -> Unit) {
 @Composable
 private fun WorkoutTile(workout: Workout, now: Long, onClick: () -> Unit) {
     val fraction = Heat.fraction(workout.lastDone, now)
+    val tileArgb = Heat.colorArgb(Palette.swatch(workout.color).argb, fraction)
     val background by animateColorAsState(
-        targetValue = Color(Heat.colorArgb(fraction)),
+        targetValue = Color(tileArgb),
         animationSpec = tween(400),
         label = "tileColor",
     )
-    val content = Color.White.copy(alpha = 1f - 0.35f * fraction)
+    val content by animateColorAsState(
+        targetValue = contentColorOn(tileArgb).copy(alpha = 1f - 0.35f * fraction),
+        animationSpec = tween(400),
+        label = "tileContent",
+    )
     val shape = RoundedCornerShape(20.dp)
 
     Box(

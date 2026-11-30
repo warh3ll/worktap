@@ -4,6 +4,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import io.github.warh3ll.workoutpad.data.Heat
 
 object AppColors {
     val Background = Color(0xFF0B0D10)
@@ -15,6 +16,9 @@ object AppColors {
     val Blue = Color(0xFF2F8BFF)
     val Danger = Color(0xFFFF6B6B)
 }
+
+/** Text and icon colour for something drawn on an opaque [argb] background. */
+fun contentColorOn(argb: Int): Color = if (Heat.isLight(argb)) AppColors.Background else Color.White
 
 private val Scheme = darkColorScheme(
     primary = AppColors.Blue,

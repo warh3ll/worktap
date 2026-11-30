@@ -1,10 +1,11 @@
 # Workout Pad
 
-Personal Android app. A keypad of workout tiles: tap one to log it and it turns bright blue,
-then fades a little each day until it is black after 14 days (or never done).
+Personal Android app. A keypad of workout tiles: tap one to log it and it lights up in its
+colour, then fades a little each day until it is black after 14 days (or never done).
 
 - Tap a tile: log it now (Undo in the snackbar if it was a misclick)
-- Pencil icon: add, rename, re-icon, reorder and delete workouts
+- Pencil icon: add, rename, re-icon, recolour, reorder and delete workouts. Typing a name suggests
+  icons; pick one of 16 colours to group workouts (by body part, area of the gym, anything).
 - Data is stored on the phone only (SharedPreferences, included in Android's normal app backup)
 
 ## Install and update with Obtainium

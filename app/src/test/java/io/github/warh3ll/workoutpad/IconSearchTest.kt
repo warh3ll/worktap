@@ -36,6 +36,29 @@ class IconSearchTest {
         assertTrue("mdi:kettlebell" in search("bell"))
     }
 
+    private fun suggest(name: String): List<String> =
+        IconSearch.suggest(AppIcons.workout, name, AppIcon::labelWords, AppIcon::searchWords).map { it.key }
+
+    @Test
+    fun workoutNamesSuggestIcons() {
+        assertEquals("uix:leg-curl", suggest("Leg day").first())
+        assertEquals("uix:leg-curl", suggest("Legs").first())
+        assertEquals("mdi:kettlebell", suggest("Kettlebell swings").first())
+        assertEquals("uix:squat-lift", suggest("Squats").first())
+        assertEquals("person-simple-run", suggest("Running").first())
+        assertEquals("person-simple-bike", suggest("Spinning").first())
+        assertEquals("uix:cable-crossover", suggest("Cable flyes").first())
+        assertTrue(suggest("Chest").contains("uix:bench-press"))
+    }
+
+    @Test
+    fun suggestionsAreFewAndSkipFillerWords() {
+        assertTrue(suggest("Leg day").size <= 5)
+        assertEquals(listOf<String>(), suggest(""))
+        assertEquals(listOf<String>(), suggest("My day"))
+        assertEquals(listOf<String>(), suggest("zzzz"))
+    }
+
     @Test
     fun everyQueryWordMustMatch() {
         assertEquals(listOf<String>(), search("zzzz"))

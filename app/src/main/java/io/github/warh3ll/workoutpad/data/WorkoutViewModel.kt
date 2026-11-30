@@ -38,13 +38,15 @@ class WorkoutViewModel(app: Application) : AndroidViewModel(app) {
         change { list -> list.map { if (it.id == id) it.copy(lastDone = lastDone) else it } }
     }
 
-    fun add(name: String, icon: String) {
-        val w = Workout(id = UUID.randomUUID().toString(), name = name.trim(), icon = icon)
+    fun add(name: String, icon: String, color: String) {
+        val w = Workout(id = UUID.randomUUID().toString(), name = name.trim(), icon = icon, color = color)
         change { it + w }
     }
 
-    fun update(id: String, name: String, icon: String) {
-        change { list -> list.map { if (it.id == id) it.copy(name = name.trim(), icon = icon) else it } }
+    fun update(id: String, name: String, icon: String, color: String) {
+        change { list ->
+            list.map { if (it.id == id) it.copy(name = name.trim(), icon = icon, color = color) else it }
+        }
     }
 
     fun delete(id: String) {
@@ -79,6 +81,7 @@ class WorkoutViewModel(app: Application) : AndroidViewModel(app) {
                     .put("id", w.id)
                     .put("name", w.name)
                     .put("icon", w.icon)
+                    .put("color", w.color)
                     .put("lastDone", w.lastDone ?: JSONObject.NULL),
             )
         }
@@ -95,6 +98,7 @@ class WorkoutViewModel(app: Application) : AndroidViewModel(app) {
                     id = o.getString("id"),
                     name = o.getString("name"),
                     icon = o.optString("icon", "barbell"),
+                    color = o.optString("color", Palette.DEFAULT),
                     lastDone = if (o.isNull("lastDone")) null else o.getLong("lastDone"),
                 )
             }
