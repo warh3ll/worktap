@@ -1,6 +1,7 @@
 package io.github.warh3ll.workoutpad
 
 import io.github.warh3ll.workoutpad.data.Heat
+import io.github.warh3ll.workoutpad.data.Palette
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.Instant
@@ -8,18 +9,19 @@ import java.time.ZoneOffset
 
 class HeatTest {
     private val day = 86_400_000L
+    private val blue = Palette.swatch(Palette.DEFAULT).argb
     private val now = Instant.parse("2026-11-30T12:00:00Z").toEpochMilli()
 
     @Test
     fun justDoneIsBrightBlue() {
         assertEquals(0f, Heat.fraction(now, now), 0f)
-        assertEquals(0xFF2F8BFF.toInt(), Heat.colorArgb(0f))
+        assertEquals(0xFF2F8BFF.toInt(), Heat.colorArgb(blue, 0f))
     }
 
     @Test
     fun twoWeeksAgoIsBlack() {
         assertEquals(1f, Heat.fraction(now - 14 * day, now), 0f)
-        assertEquals(0xFF000000.toInt(), Heat.colorArgb(1f))
+        assertEquals(0xFF000000.toInt(), Heat.colorArgb(blue, 1f))
     }
 
     @Test
@@ -37,7 +39,7 @@ class HeatTest {
     fun oneWeekIsHalfwayDarker() {
         assertEquals(0.5f, Heat.fraction(now - 7 * day, now), 0.0001f)
         // 0x2F=47 -> 24, 0x8B=139 -> 70, 0xFF=255 -> 128 (rounded half up)
-        assertEquals(0xFF184680.toInt(), Heat.colorArgb(0.5f))
+        assertEquals(0xFF184680.toInt(), Heat.colorArgb(blue, 0.5f))
     }
 
     @Test

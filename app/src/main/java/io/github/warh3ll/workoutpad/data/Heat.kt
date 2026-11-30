@@ -6,7 +6,7 @@ import java.time.temporal.ChronoUnit
 import kotlin.math.roundToInt
 
 /**
- * The "heat" of a workout tile: bright blue right after doing it, fading linearly to black
+ * The "heat" of a workout tile: its full colour right after doing it, fading linearly to black
  * over [FADE_DAYS] days. A workout that has never been done is black.
  *
  * Pure Kotlin (no Android types) so it can be unit tested on the JVM.
@@ -16,10 +16,6 @@ object Heat {
     private const val DAY_MS = 86_400_000L
     private const val FADE_MS = FADE_DAYS * DAY_MS
 
-    private const val BRIGHT_R = 0x2F
-    private const val BRIGHT_G = 0x8B
-    private const val BRIGHT_B = 0xFF
-
     /** 0f = just done, 1f = fully faded (14+ days ago, or never). */
     fun fraction(lastDone: Long?, now: Long): Float {
         if (lastDone == null) return 1f
@@ -27,13 +23,29 @@ object Heat {
         return (elapsed.toDouble() / FADE_MS).toFloat().coerceIn(0f, 1f)
     }
 
-    /** Opaque ARGB colour for a fade [fraction]: bright blue at 0, black at 1. */
-    fun colorArgb(fraction: Float): Int {
+    /** Opaque ARGB colour for a fade [fraction]: the tile's [baseArgb] at 0, black at 1. */
+    fun colorArgb(baseArgb: Int, fraction: Float): Int {
         val k = 1f - fraction.coerceIn(0f, 1f)
-        val r = (BRIGHT_R * k).roundToInt()
-        val g = (BRIGHT_G * k).roundToInt()
-        val b = (BRIGHT_B * k).roundToInt()
+        val r = (((baseArgb shr 16) and 0xFF) * k).roundToInt()
+        val g = (((baseArgb shr 8) and 0xFF) * k).roundToInt()
+        val b = ((baseArgb and 0xFF) * k).roundToInt()
         return (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+    }
+
+    /**
+     * True when dark text reads better than white on [argb]. The cut-off (relative luminance 0.3)
+     * keeps white text on blue, red, pink and purple, and switches to dark on yellow, lime,
+     * green, cyan, orange and white.
+     */
+    fun isLight(argb: Int): Boolean {
+        fun linear(channel: Int): Double {
+            val s = channel / 255.0
+            return if (s <= 0.04045) s / 12.92 else Math.pow((s + 0.055) / 1.055, 2.4)
+        }
+        val luminance = 0.2126 * linear((argb shr 16) and 0xFF) +
+            0.7152 * linear((argb shr 8) and 0xFF) +
+            0.0722 * linear(argb and 0xFF)
+        return luminance > 0.3
     }
 
     /** Whole calendar days between the day of [lastDone] and the day of [now]. */
