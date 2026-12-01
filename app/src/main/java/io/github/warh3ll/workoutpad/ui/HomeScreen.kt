@@ -73,6 +73,9 @@ import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyGridState
 
+/** How long the "Logged ... Undo" bar stays on screen. */
+private const val UNDO_VISIBLE_MS = 2500L
+
 /**
  * The workout grid. Tap a tile to log it. Long-press any tile to start reordering: the tiles
  * wiggle, a drag moves one, a tap opens its edit dialog, and Done / back / a tap on empty
@@ -111,7 +114,13 @@ fun HomeScreen(vm: WorkoutViewModel) {
         vm.log(w.id)
         scope.launch {
             snackbar.currentSnackbarData?.dismiss()
+            // Snackbars with an action stay up until dismissed, so close this one ourselves.
+            val autoDismiss = launch {
+                delay(UNDO_VISIBLE_MS)
+                snackbar.currentSnackbarData?.dismiss()
+            }
             val result = snackbar.showSnackbar(message = "Logged ${w.name}", actionLabel = "Undo")
+            autoDismiss.cancel()
             if (result == SnackbarResult.ActionPerformed) vm.restore(w.id, previous)
         }
     }
