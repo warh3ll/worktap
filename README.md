@@ -5,8 +5,8 @@ colour, then fades a little each day until it is black after 14 days (or never d
 
 - Tap a tile: log it now (Undo in the snackbar if it was a misclick)
 - Long-press a tile: the tiles wiggle; drag to rearrange, tap one to rename, re-icon, recolour or
-  delete it. Done, back, or a tap on empty space finishes.
-- Plus button: add a workout. Typing a name suggests icons; pick one of 16 colours to group
+  delete it. Back, or a tap on the background, finishes.
+- Long-press the background: add a workout. Typing a name suggests icons; pick one of 16 colours to group
   workouts (by body part, area of the gym, anything).
 - Data is stored on the phone only (SharedPreferences, included in Android's normal app backup)
 
