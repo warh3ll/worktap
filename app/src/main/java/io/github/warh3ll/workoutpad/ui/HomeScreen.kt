@@ -59,6 +59,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -76,6 +77,9 @@ import sh.calvin.reorderable.rememberReorderableLazyGridState
 
 /** How long the "Logged ... Undo" bar stays on screen. */
 private const val UNDO_VISIBLE_MS = 2500L
+
+private val GRID_SIDE_PADDING = 16.dp
+private val GRID_GAP = 12.dp
 
 /**
  * The workout grid, with no chrome. Tap a tile to log it. Long-press the background to add a
@@ -143,6 +147,9 @@ fun HomeScreen(vm: WorkoutViewModel) {
             if (vm.workouts.isEmpty()) {
                 EmptyState(Modifier.addOnLongPress(haptic) { draft = WorkoutDraft.new() })
             } else {
+                // Room to scroll one extra, empty row below the last tile, so there is always
+                // background to long-press on, however many workouts there are.
+                val tileSize = (LocalConfiguration.current.screenWidthDp.dp - GRID_SIDE_PADDING * 2 - GRID_GAP * 2) / 3
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(3),
                     state = gridState,
@@ -159,9 +166,14 @@ fun HomeScreen(vm: WorkoutViewModel) {
                             },
                         )
                     },
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(
+                        start = GRID_SIDE_PADDING,
+                        end = GRID_SIDE_PADDING,
+                        top = 12.dp,
+                        bottom = tileSize + GRID_GAP + 24.dp,
+                    ),
+                    horizontalArrangement = Arrangement.spacedBy(GRID_GAP),
+                    verticalArrangement = Arrangement.spacedBy(GRID_GAP),
                 ) {
                     items(vm.workouts, key = { it.id }) { w ->
                         ReorderableItem(reorderState, key = w.id) { isDragging ->
