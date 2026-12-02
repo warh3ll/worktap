@@ -1,4 +1,4 @@
-# Workout Pad
+# Worktap
 
 Personal Android app. A keypad of workout tiles: tap one to log it and it lights up in its
 colour, then fades a little each day until it is black after 14 days (or never done).

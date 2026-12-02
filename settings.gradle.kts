@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "WorkoutPad"
+rootProject.name = "Worktap"
 include(":app")

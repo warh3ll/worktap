@@ -36,12 +36,12 @@ jobs:
         run: gradle testDebugUnitTest assembleRelease --no-daemon --stacktrace
 
       - name: Name the APK
-        run: cp app/build/outputs/apk/release/app-release.apk "workout-pad-${VERSION_NAME}.apk"
+        run: cp app/build/outputs/apk/release/app-release.apk "worktap-${VERSION_NAME}.apk"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: workout-pad-apk
-          path: workout-pad-*.apk
+          name: worktap-apk
+          path: worktap-*.apk
 
       - name: Publish release
         if: github.ref == 'refs/heads/main'
@@ -49,5 +49,5 @@ jobs:
         with:
           tag_name: v${{ env.VERSION_NAME }}
           target_commitish: ${{ github.sha }}
-          files: workout-pad-*.apk
+          files: worktap-*.apk
           generate_release_notes: true
