@@ -56,6 +56,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -77,9 +78,9 @@ import sh.calvin.reorderable.rememberReorderableLazyGridState
 private const val UNDO_VISIBLE_MS = 2500L
 
 /**
- * The workout grid. Tap a tile to log it. Long-press any tile to start reordering: the tiles
- * wiggle, a drag moves one, a tap opens its edit dialog, and Done / back / a tap on empty
- * space finishes.
+ * The workout grid, with no chrome. Tap a tile to log it. Long-press the background to add a
+ * workout. Long-press a tile to start reordering: the tiles wiggle, a drag moves one, a tap opens
+ * its edit dialog, and back / a tap on the background finishes.
  */
 @Composable
 fun HomeScreen(vm: WorkoutViewModel) {
@@ -130,36 +131,33 @@ fun HomeScreen(vm: WorkoutViewModel) {
         snackbarHost = { SnackbarHost(snackbar) },
     ) { inner ->
         Column(Modifier.fillMaxSize().padding(inner)) {
-            ScreenHeader(
-                title = "Workouts",
-                trailing = {
-                    if (reordering) {
-                        TextButton(onClick = { reordering = false }) { Text("Done") }
-                    } else {
-                        IconButton(onClick = { draft = WorkoutDraft.new() }) {
-                            Icon(AppIcons.Plus.vector, contentDescription = "Add workout")
-                        }
-                    }
-                },
-            )
             if (reordering) {
                 Text(
-                    "Drag to move, tap to edit",
+                    "Drag to move, tap to edit. Tap the background when you're done.",
                     color = AppColors.TextDim,
                     fontSize = 13.sp,
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
                 )
             }
 
             if (vm.workouts.isEmpty()) {
-                EmptyState(onAdd = { draft = WorkoutDraft.new() })
+                EmptyState(Modifier.addOnLongPress(haptic) { draft = WorkoutDraft.new() })
             } else {
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(3),
                     state = gridState,
-                    // A tap between or below the tiles ends reordering; taps on tiles never reach here.
+                    // Only presses that miss every tile reach here: a tap ends reordering,
+                    // a long-press on the background opens the add dialog.
                     modifier = Modifier.fillMaxSize().pointerInput(reordering) {
-                        if (reordering) detectTapGestures { reordering = false }
+                        detectTapGestures(
+                            onTap = { if (reordering) reordering = false },
+                            onLongPress = {
+                                if (!reordering) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    draft = WorkoutDraft.new()
+                                }
+                            },
+                        )
                     },
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -306,9 +304,9 @@ private fun wiggle(id: String): Float {
 }
 
 @Composable
-private fun EmptyState(onAdd: () -> Unit) {
+private fun EmptyState(modifier: Modifier = Modifier) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(32.dp),
+        modifier = modifier.fillMaxSize().padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -322,34 +320,18 @@ private fun EmptyState(onAdd: () -> Unit) {
         Text("No workouts yet", color = AppColors.Text, fontSize = 18.sp)
         Spacer(Modifier.height(4.dp))
         Text(
-            "Add a few and tap them when you've trained. Long-press a tile to move or edit it.",
+            "Long-press anywhere to add one. Tap a tile when you've trained; long-press a tile to move or edit it.",
             color = AppColors.TextDim,
             textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(20.dp))
-        Button(onClick = onAdd) { Text("Add workout") }
     }
 }
 
-/** Simple top row (avoids the experimental TopAppBar API). */
-@Composable
-fun ScreenHeader(
-    title: String,
-    leading: (@Composable () -> Unit)? = null,
-    trailing: (@Composable () -> Unit)? = null,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (leading != null) leading() else Spacer(Modifier.size(8.dp))
-        Text(
-            text = title,
-            color = AppColors.Text,
-            fontSize = 22.sp,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.weight(1f),
-        )
-        trailing?.invoke()
+/** Long-press (anywhere on this element) runs [onLongPress] with a haptic tick. */
+private fun Modifier.addOnLongPress(haptic: HapticFeedback, onLongPress: () -> Unit): Modifier =
+    pointerInput(Unit) {
+        detectTapGestures(onLongPress = {
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            onLongPress()
+        })
     }
-}
