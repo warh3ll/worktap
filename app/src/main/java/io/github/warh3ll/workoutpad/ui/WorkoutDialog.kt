@@ -40,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -79,6 +80,13 @@ fun WorkoutDialog(
     var confirmDelete by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     val suggestions = remember(name) { suggestIcons(name) }
+    val context = LocalContext.current
+    val exercises = remember { ExerciseSearch.names(context) }
+    // The exercise last tapped, so its own suggestions don't stay open once it is picked.
+    var pickedExercise by remember { mutableStateOf<String?>(null) }
+    val exerciseSuggestions = remember(name) {
+        if (name == initial.name || name == pickedExercise) emptyList() else ExerciseSearch.suggest(exercises, name)
+    }
     val matches = remember(query) {
         IconSearch.filter(AppIcons.workout, query, AppIcon::labelWords, AppIcon::searchWords)
     }
@@ -88,6 +96,10 @@ fun WorkoutDialog(
     val focusManager = LocalFocusManager.current
     val canSave = name.isNotBlank()
     val swatch = Palette.swatch(color)
+    val setName = { newName: String ->
+        name = newName
+        if (!iconChosen) icon = suggestIcons(newName).firstOrNull()?.key ?: initial.icon
+    }
     val pickIcon = { key: String ->
         icon = key
         iconChosen = true
@@ -101,10 +113,7 @@ fun WorkoutDialog(
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 OutlinedTextField(
                     value = name,
-                    onValueChange = {
-                        name = it
-                        if (!iconChosen) icon = suggestIcons(it).firstOrNull()?.key ?: initial.icon
-                    },
+                    onValueChange = { setName(it) },
                     label = { Text("Name") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
@@ -114,6 +123,13 @@ fun WorkoutDialog(
                     ),
                     keyboardActions = KeyboardActions(onDone = { if (canSave) onSave(name, icon, color) }),
                 )
+                if (exerciseSuggestions.isNotEmpty()) {
+                    Spacer(Modifier.height(4.dp))
+                    ExerciseSuggestions(exerciseSuggestions) {
+                        pickedExercise = it
+                        setName(it)
+                    }
+                }
                 if (suggestions.isNotEmpty()) {
                     Spacer(Modifier.height(12.dp))
                     SectionLabel("Suggested")
@@ -200,6 +216,29 @@ fun WorkoutDialog(
                 TextButton(onClick = { confirmDelete = false }) { Text("Cancel") }
             },
         )
+    }
+}
+
+/** Exercise names that fit what is typed. Tapping one fills in the name. */
+@Composable
+private fun ExerciseSuggestions(names: List<String>, onPick: (String) -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .background(AppColors.SurfaceHigh),
+    ) {
+        names.forEach { exercise ->
+            Text(
+                exercise,
+                color = AppColors.Text,
+                fontSize = 15.sp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onPick(exercise) }
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+            )
+        }
     }
 }
 

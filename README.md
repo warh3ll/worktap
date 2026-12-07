@@ -6,7 +6,7 @@ colour, then fades a little each day until it is black after 14 days (or never d
 - Tap a tile: log it now (Undo in the snackbar if it was a misclick)
 - Long-press a tile: the tiles wiggle; drag to rearrange, tap one to rename, re-icon, recolour or
   delete it. Back, or a tap on the background, finishes.
-- Long-press the background: add a workout. Typing a name suggests icons; pick one of 16 colours to group
+- Long-press the background: add a workout. Typing a name suggests gym exercise names and icons; pick one of 16 colours to group
   workouts (by body part, area of the gym, anything).
 - Data is stored on the phone only (SharedPreferences, included in Android's normal app backup)
 
@@ -26,5 +26,8 @@ colour, then fades a little each day until it is black after 14 days (or never d
   gym equipment, and the kettlebell from [Material Design Icons](https://pictogrammers.com) (Apache 2.0);
   licences in `ICONS-LICENSE-*.txt`. The icon picker is searchable by name, keyword and UIX's synonyms.
   To add icons or keywords, edit `tools/gen_icons.py` and re-run it (instructions in the file header).
+- Exercise name suggestions come from [free-exercise-db](https://github.com/yuhonas/free-exercise-db)
+  (Unlicense, public domain), bundled as `app/src/main/assets/exercises.txt`. To refresh it or add your own
+  names, see `tools/gen_exercises.py`.
 - Local build with Android Studio, or `gradle assembleRelease` with the Android SDK installed.
 - Colour logic lives in `data/Heat.kt` (`FADE_DAYS`, the blue) and is unit tested.
